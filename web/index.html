@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LMIS Visualizer — Tugas Praktikum 1 Teori Graf (Kelompok 4)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <span class="badge">Tugas Praktikum 1 • Teori Graf • Kelompok 4</span>
+        <h1>Largest Monotonically Increasing Subsequence (LMIS)</h1>
+        <p class="subtitle">
+          Visualisasi Interaktif Berbasis <strong>Directed Acyclic Graph (DAG)</strong> &amp; <strong>Pohon LMIS</strong>
+        </p>
+      </div>
+      <div class="team-card">
+        <div class="team-title">Anggota Kelompok 4</div>
+        <ul>
+          <li>Dheva Alvian Alfarizzy E <span>5053251005</span></li>
+          <li>Mhd Ravy <span>5053251018</span></li>
+          <li>Ahmad Zaidaan <span>5053251021</span></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Panel Kontrol Input -->
+    <section class="card control-panel">
+      <div class="panel-header">
+        <h2>1. Input Barisan &amp; Pengaturan</h2>
+        <div class="preset-group">
+          <button class="btn btn-chip" data-preset="4, 1, 13, 7, 0, 2, 8, 11, 3">Klasik Hal. 3</button>
+          <button class="btn btn-chip" data-preset="10, 22, 9, 33, 21, 50, 41, 60, 80">9 Elemen</button>
+          <button class="btn btn-chip" data-preset="3, 1, 4, 2, 5, 3, 6">Banyak Cabang</button>
+          <button class="btn btn-chip" data-preset="-5, -1, -1, 0, -2, 3, 3, 7, 2">Negatif &amp; Duplikat</button>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-wrapper">
+          <label for="sequenceInput">Barisan Angka (pisahkan dengan koma atau spasi)</label>
+          <input
+            type="text"
+            id="sequenceInput"
+            value="4, 1, 13, 7, 0, 2, 8, 11, 3"
+            placeholder="Contoh: 4, 1, 13, 7, 0, 2, 8, 11, 3"
+          />
+          <div id="inputError" class="error-msg" hidden></div>
+        </div>
+        <button id="solveBtn" class="btn btn-primary">Analisis LMIS</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-group">
+          <label class="toggle-label">
+            <span>Mode Relasi:</span>
+            <select id="modeSelect">
+              <option value="strict" selected>Strictly Increasing (a[i] &lt; a[j])</option>
+              <option value="non-decreasing">Non-Decreasing (a[i] &le; a[j])</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tool-group random-group">
+          <span>Acak:</span>
+          <input type="number" id="randLen" value="9" min="2" max="40" title="Jumlah elemen" />
+          <input type="number" id="randMin" value="0" title="Nilai minimum" />
+          <span>s/d</span>
+          <input type="number" id="randMax" value="25" title="Nilai maksimum" />
+          <button id="randomBtn" class="btn btn-secondary">Generate</button>
+        </div>
+
+        <div class="tool-group">
+          <label class="btn btn-secondary file-btn">
+            Impor .txt / .csv
+            <input type="file" id="fileInput" accept=".txt,.csv" hidden />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statistik Ringkas -->
+    <section class="stats-grid">
+      <div class="stat-card accent">
+        <span class="stat-label">Panjang LMIS Maksimum</span>
+        <strong id="statMaxLen">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Solusi Optimal</span>
+        <strong id="statTotalSol">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Ukuran DAG (|V|, |E|)</span>
+        <strong id="statDagSize">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Benchmark DAG vs Patience</span>
+        <strong id="statBench">-</strong>
+      </div>
+    </section>
+
+    <!-- Area Utama: Visualisasi + Solusi -->
+    <section class="workspace-grid">
+      <!-- Visualisasi SVG -->
+      <div class="card viz-card">
+        <div class="panel-header">
+          <div class="tabs">
+            <button class="tab active" data-view="dag">Graf DAG (Longest Path)</button>
+            <button class="tab" data-view="tree">Pohon LMIS (Tree)</button>
+          </div>
+          <div class="viz-actions">
+            <label class="checkbox-inline" id="allEdgesWrap">
+              <input type="checkbox" id="showAllEdges" checked />
+              Tampilkan semua sisi DAG
+            </label>
+            <button id="downloadSvgBtn" class="btn btn-chip">Unduh SVG</button>
+          </div>
+        </div>
+
+        <div class="svg-stage" id="svgStage">
+          <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <!-- Step-by-step DP Controls -->
+        <div class="step-bar">
+          <div class="step-controls">
+            <button id="stepResetBtn" class="btn btn-chip" title="Reset simulasi">Reset</button>
+            <button id="stepPrevBtn" class="btn btn-chip" title="Langkah sebelumnya">&larr; Prev</button>
+            <button id="stepPlayBtn" class="btn btn-primary btn-sm">Play Simulasi DP</button>
+            <button id="stepNextBtn" class="btn btn-chip" title="Langkah berikutnya">Next &rarr;</button>
+          </div>
+          <div id="stepDesc" class="step-desc">
+            Klik <strong>Play Simulasi DP</strong> atau <strong>Next</strong> untuk melihat pengisian panjang lintasan terpanjang tahap demi tahap.
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Solusi & Tabel DP -->
+      <div class="card results-card">
+        <div class="panel-header">
+          <h2>2. Solusi LMIS Optimal</h2>
+          <div class="export-actions">
+            <button id="copyBtn" class="btn btn-chip">Salin</button>
+            <button id="exportJsonBtn" class="btn btn-chip">Ekspor JSON</button>
+          </div>
+        </div>
+
+        <p class="hint">Klik salah satu subsequence di bawah untuk menyorot lintasannya pada visualisasi:</p>
+        <div id="solutionsList" class="solutions-list"></div>
+
+        <hr class="divider" />
+
+        <h3>Tabel Dynamic Programming (Longest Path DAG)</h3>
+        <div class="table-wrap">
+          <table id="dpTable">
+            <thead>
+              <tr>
+                <th>Indeks</th>
+                <th>Nilai a[i]</th>
+                <th>dp[i]</th>
+                <th>In-Deg</th>
+                <th>Out-Deg</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>
+      Tugas Praktikum 1 Teori Graf — Kelompok 4 (Dheva Alvian Alfarizzy E, Mhd Ravy, Ahmad Zaidaan)
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
